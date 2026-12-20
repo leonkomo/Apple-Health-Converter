@@ -1,0 +1,41 @@
+import pandas as pd
+import glob
+import os
+
+# Folder where the CSVs are saved
+folder = '/Users/leonkomorowski/Desktop/Master Arbeit/Umfrage/Teilnehmer 2/Health Data/Health Measures'  # Update this to your folder path
+
+# Output folder for summaries
+output_folder = '/Users/leonkomorowski/Desktop/Master Arbeit/Umfrage/Teilnehmer 2/Health Data/daily_summaries'
+os.makedirs(output_folder, exist_ok=True)
+
+# Process each CSV
+for filepath in glob.glob(os.path.join(folder, '*.csv')):
+    df = pd.read_csv(filepath)
+
+    # Ensure columns exist
+    if 'startDate' not in df or 'value' not in df:
+        continue
+
+    # Convert startDate to datetime and extract date only
+    df['startDate'] = pd.to_datetime(df['startDate'])
+    df['date'] = df['startDate'].dt.date
+
+    # Convert value to numeric (some are strings)
+    df['value'] = pd.to_numeric(df['value'], errors='coerce')
+
+    # Drop NaNs
+    df = df.dropna(subset=['value'])
+
+    # Summarize by date
+    daily = df.groupby('date').agg(
+        total_value=pd.NamedAgg(column='value', aggfunc='sum'),
+        avg_value=pd.NamedAgg(column='value', aggfunc='mean'),
+        count=pd.NamedAgg(column='value', aggfunc='count')
+    ).reset_index()
+
+    # Get name from original file
+    base_name = os.path.basename(filepath).replace('.csv', '')
+    daily.to_csv(os.path.join(output_folder, f'{base_name}_daily_summary.csv'), index=False)
+
+    print(f"Summarized: {base_name}")

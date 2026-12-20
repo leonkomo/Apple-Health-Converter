@@ -1,0 +1,25 @@
+import xml.etree.ElementTree as ET
+import pandas as pd
+from collections import defaultdict
+
+tree = ET.parse("/Users/leonkomorowski/Desktop/Master Arbeit/Umfrage/Teilnehmer 15/Health Data/apple_health_export/Export.xml")
+root = tree.getroot()
+
+data = defaultdict(list)
+
+for record in root.findall('Record'):
+    rec_type = record.get('type')
+    data[rec_type].append({
+        'startDate': record.get('startDate'),
+        'endDate': record.get('endDate'),
+        'value': record.get('value'),
+        'unit': record.get('unit'),
+        'source': record.get('sourceName')
+    })
+
+# Save each type into separate CSV
+for rec_type, records in data.items():
+    df = pd.DataFrame(records)
+    # Sanitize filename
+    filename = rec_type.replace('HKQuantityTypeIdentifier', '').replace('HKCategoryTypeIdentifier', '')
+    df.to_csv(f'{filename}.csv', index=False)
